@@ -3,6 +3,12 @@ command: "bluetooth-battery-status.widget/lib/bluetooth.sh"
 # Enable or disable this widget.
 widgetEnabled: true   # true | false
 
+# Also list iPhones / iPads connected over USB. Needs libimobiledevice
+# (`brew install libimobiledevice`); without it this has no effect. Only
+# devices that already trust this Mac are read, so it never shows a
+# "Trust This Computer?" prompt.
+showUsbDevices: true   # true | false
+
 refreshFrequency: '30s'
 
 style: """
@@ -195,15 +201,29 @@ parseSystemProfiler: (jsonText) ->
             result.devices.push {name: "#{name}#{suffix}", address: address, percent: pct} if pct?
   result
 
+# Parse idevices.py's JSON: [{name, percent, charging}], or nothing when
+# libimobiledevice isn't installed. BatteryIsCharging comes from the device,
+# so it is real charging (false when full or held by Optimized Charging).
+parseIdevices: (jsonText) ->
+  return [] unless jsonText
+  try
+    data = JSON.parse(jsonText)
+  catch e
+    return []
+  return [] unless Array.isArray(data)
+  for d in data when d?.percent? and 0 <= d.percent <= 100
+    {name: String(d.name or 'iPhone').replace(/-/g, ' '), address: null, percent: d.percent, charging: d.charging is true}
+
 update: (output, domEl) ->
   # Hide entirely when disabled.
   if not @widgetEnabled
     $(domEl).css('display', 'none')
     return
   $(domEl).css('display', '')
-  [ioregText, jsonText] = output.split('---SEP---')
+  [ioregText, jsonText, ideviceText] = output.split('---SEP---')
   ioregDevices = @parseIoreg(ioregText or '')
   sp           = @parseSystemProfiler((jsonText or '').trim())
+  idevices     = if @showUsbDevices then @parseIdevices((ideviceText or '').trim()) else []
 
   # Merge. ioreg wins when both report the same device, matched by address
   # (or by name when an address is missing). AirPods' Case / Left / Right
@@ -220,6 +240,10 @@ update: (output, domEl) ->
     continue if (d.address and seenAddr[d.address]) or seenName[d.name]
     seenName[d.name] = true
     devices.push d
+  for d in idevices
+    continue if seenName[d.name]
+    seenName[d.name] = true
+    devices.push d
 
   div = $(domEl)
 
@@ -233,7 +257,8 @@ update: (output, domEl) ->
     color = @deviceBarColor(d.percent)
     # On the cable and not yet full counts as charging. A full device on the
     # cable shows no bolt, matching internal-battery-status once it's charged.
-    charging = d.onCable and d.percent < 100
+    # USB iPhones / iPads report charging directly; same 100% rule applies.
+    charging = (d.onCable or d.charging) and d.percent < 100
     bolt  = if charging then '<span class="charge-bolt"></span>' else ''
     $devices.append """
       <div class="device-row">
