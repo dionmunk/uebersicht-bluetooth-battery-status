@@ -2,7 +2,7 @@
 
 [![Creative Commons](https://flat.badgen.net/badge/license/CC-BY-NC-4.0/orange)](https://creativecommons.org/licenses/by-nc/4.0/)
 
-A Bluetooth battery status widget for [Übersicht](http://tracesof.net/uebersicht). It lists your connected Bluetooth devices and their battery levels, with a charging bolt beside a keyboard or mouse while it charges. Colors are theme-aware, with sensible built-in defaults, so the widget works on its own.
+A Bluetooth battery status widget for [Übersicht](http://tracesof.net/uebersicht). It lists your connected Bluetooth devices and their battery levels, with a charging bolt beside a keyboard or mouse while it charges. It can also show an iPhone or iPad connected by USB (see below). Colors are theme-aware, with sensible built-in defaults, so the widget works on its own.
 
 ## Screenshot
 
@@ -15,6 +15,16 @@ A Bluetooth battery status widget for [Übersicht](http://tracesof.net/uebersich
 - Refresh Übersicht.
 
 The charging bolt is the SF Symbol `bolt.fill`, rendered to a PNG on the widget's first run, which needs the Xcode Command Line Tools (`xcode-select --install`).
+
+## iPhone and iPad over USB (optional)
+
+The widget can also show the battery of an iPhone or iPad connected by USB cable, with the charging bolt while it charges. This needs [libimobiledevice](https://libimobiledevice.org):
+
+```
+brew install libimobiledevice
+```
+
+Without it, nothing changes. Only devices that already trust this Mac are read, and the trust check never contacts the device, so the widget never brings up a "Trust This Computer?" prompt. Devices that are only reachable over Wi-Fi are left out. To turn this off, set `showUsbDevices: false` at the top of `index.coffee`.
 
 ## Theming
 
