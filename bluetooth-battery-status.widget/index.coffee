@@ -70,7 +70,6 @@ style: """
     overflow: hidden
     text-overflow: ellipsis
     white-space: nowrap
-    text-transform: capitalize
     line-height: 1.4   // row sets line-height:1; give descenders (g/y/p) room so overflow:hidden doesn't shave them
 
   .device-percent
@@ -115,7 +114,7 @@ style: """
 render: -> """
   <div class="panel panel-stats">
     <div class="stats-inner">
-      <div class="widget-title">Bluetooth Batteries</div>
+      <div class="widget-title">Device Batteries</div>
       <div class="devices"></div>
     </div>
   </div>
@@ -136,6 +135,16 @@ normAddr: (a) ->
   return null unless a
   hex = String(a).toLowerCase().replace(/[^0-9a-f]/g, '')
   if hex.length is 12 then hex else null
+
+# Tidy a device name for display. Words that are all lowercase get a capital
+# ("dion magic mouse" -> "Dion Magic Mouse"), and Apple product words get their
+# own casing ("dion iphone" -> "Dion iPhone"). Mixed-case words are left alone:
+# CSS text-transform: capitalize would turn "Thomas's iPhone" into "IPhone".
+appleWords: {iphone: 'iPhone', ipad: 'iPad', ipod: 'iPod', airpods: 'AirPods', macbook: 'MacBook', imac: 'iMac'}
+displayName: (s) ->
+  String(s).replace /\S+/g, (w) =>
+    return w unless w is w.toLowerCase()
+    @appleWords[w] or (w.charAt(0).toUpperCase() + w.slice(1))
 
 # Device names come from outside the widget and are inserted as HTML.
 esc: (s) ->
@@ -263,7 +272,7 @@ update: (output, domEl) ->
     $devices.append """
       <div class="device-row">
         <div class="device-header">
-          <div class="device-name">#{@esc(d.name)}</div>
+          <div class="device-name">#{@esc(@displayName(d.name))}</div>
           <div class="device-percent">#{bolt}#{d.percent}%</div>
         </div>
         <div class="device-bar-track"><div class="device-bar-fill" style="width: #{d.percent}%; background: #{color}"></div></div>
